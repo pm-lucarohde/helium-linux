@@ -7,4 +7,4 @@ v8_symbol_level = 0
 use_remoteexec = false
 target_cpu = "x64"
 # Shields code that the browser does not use yet, so that it can be compiled already
-root_extra_deps = ["//components/helium_shields:helium_shields_unittests", "//brave/components/brave_shields/core/browser", "//brave/components/brave_shields/content/browser", "//brave/components/cosmetic_filters/browser"]
+root_extra_deps = ["//components/helium_shields:helium_shields_unittests", "//brave/components/cosmetic_filters/browser"]
