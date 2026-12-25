@@ -16,6 +16,6 @@ taskset -c "$cpus" podman run --rm -i "${tty[@]}" --init --oom-score-adj=1000 --
     --memory="${SHIELDS_MEMORY:-10g}" --memory-swap="${SHIELDS_MEMORY_SWAP:-12g}" \
     --security-opt label=disable --shm-size=2g \
     -v "$root:/repo" -v "$root/../brave-core:/brave-core:ro" \
-    -e SHIELDS_TREE -e SHIELDS_JOBS \
+    -e SHIELDS_TREE -e SHIELDS_JOBS -e SHIELDS_ARGS \
     -w /repo helium-shields-dev:latest taskset -c "$cpus" "$@" <&0 &
 wait $!
