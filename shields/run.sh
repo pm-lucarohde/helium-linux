@@ -11,9 +11,9 @@ name="helium-shields-$$"
 trap 'podman kill "$name" >/dev/null 2>&1 || true' EXIT
 trap 'exit 143' INT TERM HUP
 
-# The memory limit makes a build fail before it can take down the desktop.
-taskset -c "$cpus" podman run --rm -i "${tty[@]}" --init --name "$name" --userns=keep-id \
-    --memory="${SHIELDS_MEMORY:-12g}" --memory-swap="${SHIELDS_MEMORY_SWAP:-14g}" \
+# The memory limit and the OOM score make a build fail before it can take down the desktop.
+taskset -c "$cpus" podman run --rm -i "${tty[@]}" --init --oom-score-adj=1000 --name "$name" --userns=keep-id \
+    --memory="${SHIELDS_MEMORY:-10g}" --memory-swap="${SHIELDS_MEMORY_SWAP:-12g}" \
     --security-opt label=disable --shm-size=2g \
     -v "$root:/repo" -v "$root/../brave-core:/brave-core:ro" \
     -e SHIELDS_TREE -e SHIELDS_JOBS \

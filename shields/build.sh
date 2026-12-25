@@ -5,5 +5,18 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="${1:-Default}"; shift || true
 cd "$root/build/${SHIELDS_TREE:-src}"
 [ $# -gt 0 ] || set -- chrome
+# Siso only looks for an override when it compiles a file, so changed overrides
+# have to mark the file they replace as changed.
+python3 - <<'PY'
+import os
+root = 'brave/chromium_src'
+for folder, _, names in os.walk(root):
+    for name in names:
+        override = os.path.join(folder, name)
+        original = os.path.relpath(override, root)
+        if os.path.isfile(original) and not os.path.islink(original) and \
+                os.stat(override).st_mtime > os.stat(original).st_mtime:
+            os.utime(original)
+PY
 SISO_PATH="$PWD/third_party/siso/cipd/siso" exec python3 third_party/depot_tools/autoninja.py \
-    -C "out/$out" -j "${SHIELDS_JOBS:-13}" "$@"
+    -C "out/$out" -j "${SHIELDS_JOBS:-8}" "$@"
