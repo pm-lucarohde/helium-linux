@@ -96,6 +96,7 @@ helium_substitution() {
 
 helium_apply_translations() {
     python3 "$_main_repo/utils/i18n_apply.py" -t "$_src_dir"
+    python3 "$_main_repo/utils/i18n_apply_shields.py" -t "$_src_dir"
 }
 
 helium_version() {

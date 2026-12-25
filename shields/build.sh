@@ -18,5 +18,12 @@ for folder, _, names in os.walk(root):
                 os.stat(override).st_mtime > os.stat(original).st_mtime:
             os.utime(original)
 PY
+# Without this, Siso starts dozens of short Python steps on top of the jobs, which
+# is more than the memory limit allows.
+jobs="${SHIELDS_JOBS:-8}"
+export SISO_LIMITS="local=$jobs,fastlocal=1"
+# Siso needs about 2 GB and lets its garbage grow to 4 GB. A limit close to what it
+# needs would keep all CPUs busy with collecting garbage.
+export GOMEMLIMIT=3200MiB
 SISO_PATH="$PWD/third_party/siso/cipd/siso" exec python3 third_party/depot_tools/autoninja.py \
-    -C "out/$out" -j "${SHIELDS_JOBS:-8}" "$@"
+    -C "out/$out" -j "$jobs" "$@"

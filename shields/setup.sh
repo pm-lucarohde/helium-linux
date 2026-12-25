@@ -13,3 +13,4 @@ helium_version
 ___helium_mount
 cd "$_src_dir"
 quilt push -a --refresh
+python3 "$_main_repo/utils/i18n_apply_shields.py" -t "$_src_dir"
