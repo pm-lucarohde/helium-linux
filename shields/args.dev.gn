@@ -1,0 +1,8 @@
+# Development overrides, appended to flags.gn and flags.linux.gn.
+is_official_build = false
+is_component_build = true
+chrome_pgo_phase = 0
+symbol_level = 0
+v8_symbol_level = 0
+use_remoteexec = false
+target_cpu = "x64"
