@@ -1,0 +1,36 @@
+name: Sync with Helium
+
+# Scheduled runs need this file on the default branch, which is "shields".
+# Runs after the sync of the submodule's repository.
+on:
+  schedule:
+    - cron: '47 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    if: github.repository != 'imputnet/helium-linux'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: shields
+          fetch-depth: 0
+          submodules: true
+          # The default token can't read the submodule while its repository is private.
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Merge
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          ./shields/sync.sh
+
+      - name: Push
+        run: git push origin HEAD:shields
