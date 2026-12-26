@@ -34,7 +34,7 @@ case "${1:-}" in
       [ "$file" != chromedriver ] || continue
       # The xdg scripts are not part of the sources, the system has its own.
       case "$file" in xdg-*) [ -e "$tree/out/Default/$file" ] || { echo "left out: $file"; continue; } ;; esac
-      cp -r "$tree/out/Default/$file" "$target/"
+      cp -r --remove-destination "$tree/out/Default/$file" "$target/"
     done < package/runtime-files.txt
     cp "$tree"/out/Default/locales/*.pak "$target/locales/"
     cp package/helium-wrapper.sh "$target/helium-wrapper"

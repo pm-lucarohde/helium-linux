@@ -19,6 +19,31 @@ const picture = async (tab, name) => {
   const {result} = await tab.send('Page.captureScreenshot', {format: 'png'});
   writeFileSync(`${pictures}/${name}${flags.includes('--force-dark-mode') ? '-dark' : ''}.png`, Buffer.from(result.data, 'base64'));
 };
+// Texts with less contrast than WCAG AA asks for. Disabled controls are exempt.
+const unreadable = tab => tab.run(`(() => {
+  const parse = text => { const n = text.match(/[\\d.e-]+/g).map(Number); const [r, g, b, a = 1] = n; return text.startsWith('color') ? [r * 255, g * 255, b * 255, a] : [r, g, b, a]; };
+  const over = ([r, g, b, a], back) => [r, g, b].map((v, i) => v * a + back[i] * (1 - a));
+  const light = c => { const [r, g, b] = c.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const parent = e => e.assignedSlot ?? e.parentElement ?? e.getRootNode().host;
+  const behind = e => { const layers = []; for (; e; e = parent(e)) layers.push(parse(getComputedStyle(e).backgroundColor)); return layers.reverse().reduce((back, layer) => over(layer, back), matchMedia('(prefers-color-scheme: dark)').matches ? [0, 0, 0] : [255, 255, 255]); };
+  const found = []; let texts = 0;
+  const visit = root => { for (const e of root.querySelectorAll('*')) {
+    if (e.shadowRoot) visit(e.shadowRoot);
+    if (['STYLE', 'SCRIPT', 'TITLE', 'OPTION'].includes(e.tagName) || e.matches(':disabled, [disabled]') || !e.checkVisibility()) continue;
+    const text = e.tagName === 'SELECT' ? e.selectedOptions[0]?.text : [...e.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.data).join('');
+    if (!text?.trim()) continue;
+    texts++;
+    const back = behind(e), [a, b] = [light(over(parse(getComputedStyle(e).color), back)), light(back)].sort((x, y) => y - x);
+    const contrast = (a + 0.05) / (b + 0.05);
+    if (contrast < 4.5) found.push(text.trim().slice(0, 40) + ' ' + contrast.toFixed(1));
+  } };
+  visit(document);
+  return {texts, found};
+})()`);
+const readable = async (tab, name, least) => {
+  const seen = await unreadable(tab);
+  check(`${name}: all texts are readable`, seen?.texts >= least && seen.found.length === 0, seen);
+};
 try {
   const open = async url => {
     const tab = await browser.open();
@@ -34,6 +59,7 @@ try {
   const page = await open('chrome://shields/');
   check('defaults: all controls are there', await page.run(`${deep} ['trackers', 'https', 'cookies', 'fingerprinting', 'reduceLanguage', 'forget', 'debounce', 'deAmp', 'scripts', 'count'].every(id => find(id))`) === true);
   await picture(page, 'defaults');
+  await readable(page, 'defaults', 15);
   check('defaults: texts are filled in', !/\$i18n/.test(await words(page) ?? '$i18n'));
   const before = await page.run(`${deep} find('deAmp').checked`);
   await page.run(`${deep} find('deAmp').click()`);
@@ -47,6 +73,7 @@ try {
   const count = await filters.run(`${deep} find('lists').querySelectorAll('shields-row').length`);
   check('filters: lists are shown', count > 20, count);
   await picture(filters, 'filters');
+  await readable(filters, 'filters', 40);
   check('filters: texts are filled in', !/\$i18n/.test(await words(filters) ?? '$i18n'));
   const typed = await filters.run(`${deep} (async () => { const box = find('customFilters'); box.value = '||blocked.example^'; await new Promise(r => setTimeout(r, 200)); find('saveFilters').click(); await new Promise(r => setTimeout(r, 900)); return find('saveFilters').disabled; })()`);
   await filters.go('chrome://shields/#filters', 1500);
@@ -59,6 +86,16 @@ try {
   await site.run(`fetch('http://blocked.example/a.json').catch(() => {})`);
   await wait(800);
   check('filters: own filters are used', !browser.seen.has('http://blocked.example/a.json'));
+
+  // A tab has no site to show, so it gets an example.
+  const panel = await open('chrome://shields-panel.top-chrome/');
+  await panel.run(`(() => { const panel = document.querySelector('shields-panel'); panel.site = {
+    host: 'www.news.example', enabled: true, managed: false, blockedCount: 3, blockedRequests: ['http://ads.example/a.js'], blockedScripts: ['http://ads.example/b.js'], allowedScripts: ['http://ads.example/c.js'],
+    adBlockMode: 1, httpsMode: 1, cookieMode: 1, blockFingerprinting: true, blockScripts: true, scriptsOverridden: false, forgetOnClose: false, hasBlockedElements: true,
+    fingerprintExceptions: [{type: 1, name: 'Fonts', allowed: false}]}; panel.expanded = true; })()`);
+  await wait(500);
+  await picture(panel, 'panel');
+  await readable(panel, 'panel', 15);
 
   const settings = await open('chrome://settings/privacy');
   const text = await words(settings);
