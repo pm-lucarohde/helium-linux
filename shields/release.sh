@@ -31,10 +31,20 @@ case "${1:-}" in
   install)
     mkdir -p "$target/locales"
     while read -r file; do
-      [ "$file" = chromedriver ] || cp -r "$tree/out/Default/$file" "$target/"
+      [ "$file" != chromedriver ] || continue
+      # The xdg scripts are not part of the sources, the system has its own.
+      case "$file" in xdg-*) [ -e "$tree/out/Default/$file" ] || { echo "left out: $file"; continue; } ;; esac
+      cp -r "$tree/out/Default/$file" "$target/"
     done < package/runtime-files.txt
     cp "$tree"/out/Default/locales/*.pak "$target/locales/"
     cp package/helium-wrapper.sh "$target/helium-wrapper"
+    # Own profile, so that the one of an installed Helium stays as it is.
+    cat > "$target/helium-shields" <<'START'
+#!/bin/sh
+here="$(dirname "$(readlink -f "$0")")"
+exec "$here/helium-wrapper" --user-data-dir="${XDG_CONFIG_HOME:-$HOME/.config}/helium-shields" "$@"
+START
+    chmod +x "$target/helium-shields" "$target/helium-wrapper"
     ln -sf helium "$target/chrome"
     du -sh "$target" ;;
   *) sed -n 2,4p "$0"; exit 1 ;;
