@@ -23,7 +23,7 @@ jobs:
           ref: shields
           fetch-depth: 0
           submodules: true
-          # The default token can't read the submodule while its repository is private.
+          # The default token can't push changes to workflows, which Helium makes too.
           token: ${{ secrets.SYNC_TOKEN || github.token }}
 
       - name: Merge

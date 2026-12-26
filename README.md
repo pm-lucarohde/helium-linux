@@ -1,3 +1,9 @@
+> [!NOTE]
+> This is an unofficial fork of [Helium for Linux](https://github.com/imputnet/helium-linux) with
+> [Brave](https://github.com/brave/brave-core)'s Shields built in instead of uBlock Origin.
+> It is not affiliated with Helium or Brave. Please don't report its problems to them.
+> The downloads below are the ones of the original. To build this fork, see `shields/`.
+
 # helium-linux
 Linux builds, packaging, and development tooling for the
 [Helium Browser](https://github.com/imputnet/helium).
