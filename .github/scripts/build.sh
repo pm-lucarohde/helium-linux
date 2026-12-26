@@ -6,8 +6,11 @@ set -euxo pipefail
 setup_environment
 
 if [ "$_runner_environment" = "github-hosted" ]; then
-    export SCCACHE_GHA_ENABLED=on
-    export SCCACHE_GHA_VERSION="$_build_arch"
+    # sccache can't cache builds with Clang modules, and the overrides of Shields
+    # don't work with a wrapper around the compiler.
+    unset "${!SCCACHE_@}"
+    # Siso lets its garbage grow to 4 GB otherwise, a quarter of the memory.
+    export GOMEMLIMIT=3200MiB
 else  # depot
     export SCCACHE_WEBDAV_KEY_PREFIX="$_build_arch"
 fi

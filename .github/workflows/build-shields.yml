@@ -1,0 +1,19 @@
+name: Build Helium with Shields
+
+# Builds with ThinLTO, CFI and the PGO profile of Helium on the free runners. That
+# takes several parts of up to five hours. The results are artifacts of the run.
+on: workflow_dispatch
+
+concurrency:
+  group: build-shields
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/build-steps.yml
+    with:
+      arch: x86_64
+      runs-on: ubuntu-latest
