@@ -42,7 +42,10 @@ case "${1:-}" in
     cat > "$target/helium-shields" <<'START'
 #!/bin/sh
 here="$(dirname "$(readlink -f "$0")")"
-exec "$here/helium-wrapper" --user-data-dir="${XDG_CONFIG_HOME:-$HOME/.config}/helium-shields" "$@"
+profile="${XDG_CONFIG_HOME:-$HOME/.config}/helium-shields"
+# Crash reports would otherwise go to the folder of an installed Helium.
+export BREAKPAD_DUMP_LOCATION="$profile/Crash Reports"
+exec "$here/helium-wrapper" --user-data-dir="$profile" "$@"
 START
     chmod +x "$target/helium-shields" "$target/helium-wrapper"
     ln -sf helium "$target/chrome"
