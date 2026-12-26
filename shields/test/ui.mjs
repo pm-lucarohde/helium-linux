@@ -89,13 +89,31 @@ try {
 
   // A tab has no site to show, so it gets an example.
   const panel = await open('chrome://shields-panel.top-chrome/');
-  await panel.run(`(() => { const panel = document.querySelector('shields-panel'); panel.site = {
-    host: 'www.news.example', enabled: true, managed: false, blockedCount: 3, blockedRequests: ['http://ads.example/a.js'], blockedScripts: ['http://ads.example/b.js'], allowedScripts: ['http://ads.example/c.js'],
-    adBlockMode: 1, httpsMode: 1, cookieMode: 1, blockFingerprinting: true, blockScripts: true, scriptsOverridden: false, forgetOnClose: false, hasBlockedElements: true,
-    fingerprintExceptions: [{type: 1, name: 'Fonts', allowed: false}]}; panel.expanded = true; })()`);
-  await wait(500);
-  await picture(panel, 'panel');
-  await readable(panel, 'panel', 15);
+  const show = async (view, changes = {}) => {
+    await panel.run(`(() => { const panel = document.querySelector('shields-panel'); panel.site = {
+      host: 'www.news.example', url: 'http://www.news.example/', windowHeight: 900, enabled: true, managed: false, blockedCount: 6,
+      blockedRequests: ['http://ads.example/a.js', 'http://ads.example/b.js', 'http://count.example/pixel?id=1'], blockedScripts: ['http://ads.example/b.js'], allowedScripts: ['http://ads.example/c.js'],
+      adBlockMode: 0, httpsMode: 1, cookieMode: 0, blockFingerprinting: true, blockScripts: true, scriptsOverridden: false, forgetOnClose: false, hasBlockedElements: true,
+      fingerprintExceptions: [{type: 1, name: 'Fonts', allowed: false}, {type: 2, name: 'Canvas', allowed: true}], ...${JSON.stringify(changes)}}; panel.expanded = true; panel.view = '${view}'; })()`);
+    await wait(400);
+  };
+  for (const [name, view, changes, least] of [['panel', 'main', {}, 12], ['panel-off', 'main', {enabled: false}, 6], ['panel-requests', 'requests', {}, 4], ['panel-scripts', 'scripts', {}, 8], ['panel-protections', 'protections', {}, 5]]) {
+    await show(view, changes);
+    await picture(panel, name);
+    await readable(panel, name, least);
+    check(`${name}: texts are filled in`, !/\$i18n/.test(await words(panel) ?? '$i18n'));
+  }
+  await show('main');
+  await panel.run(`${deep} find('details', find('controls')).click()`);
+  await wait(300);
+  await panel.run(`${deep} document.querySelector('shields-panel').shadowRoot.querySelector('shields-details').shadowRoot.querySelector('shields-address-list').shadowRoot.querySelector('.expand').click()`);
+  await wait(300);
+  await picture(panel, 'panel-requests-open');
+  const listed = await words(panel);
+  check('panel: the arrow shows the blocked addresses', /count\.example\/pixel/.test(listed) && /\/a\.js/.test(listed));
+  await panel.run(`${deep} find('back').click()`);
+  await wait(300);
+  check('panel: the way back works', await panel.run(`${deep} !!find('controls')`) === true);
 
   const settings = await open('chrome://settings/privacy');
   const text = await words(settings);
