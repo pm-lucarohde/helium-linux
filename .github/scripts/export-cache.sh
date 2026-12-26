@@ -10,4 +10,6 @@ cd "$_base_dir"
 
 mkdir -p "$(dirname "$_cache_tar")"
 rm -rf "build/download_cache"
-tar -cf - "build" | zstd -f -T0 -3 -o "${_cache_tar}"
+# The default format cuts the times of files to whole seconds. Siso then takes
+# all outputs for changed, and the next part starts from scratch.
+tar --format=posix -cf - "build" | zstd -f -T0 -3 -o "${_cache_tar}"
