@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 env:
   ARCH: ${{ inputs.arch }}
@@ -50,10 +51,29 @@ jobs:
           path: /tmp/chromium-builder.tar
           retention-days: 1
 
-      - name: Prepare build tree
-        uses: ./.github/actions/build
+      - name: Download the state of the cancelled run
+        uses: actions/download-artifact@v4
         with:
-          prepare-only: true
+          name: build-cache-${{ inputs.arch }}
+          path: .github/cache/
+          run-id: 51883171210
+          github-token: ${{ github.token }}
+
+      - name: Restore the times of files
+        run: |
+          set -euxo pipefail
+          bash ./.github/scripts/cleanup.sh
+          bash ./.github/scripts/import-cache.sh
+          (cd build/src/out/Default && ../../third_party/siso/cipd/siso fs export > /tmp/state.json)
+          python3 .github/scripts/restore_times.py /tmp/state.json /repo/ "$PWD/"
+          bash ./.github/scripts/export-cache.sh
+
+      - name: Upload build cache
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-cache-${{ inputs.arch }}
+          path: .github/cache/build-cache-${{ inputs.arch }}.tar.zst
+          if-no-files-found: error
 
   build_part_01:
     runs-on: ${{ inputs.runs-on }}
